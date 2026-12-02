@@ -90,19 +90,21 @@ ein.
 ## Rechenregel
 
 Ankertag jeder Ausgabe ist der **Versand Print**. Er ist zugleich der
-Erscheinungstag. Zweiter Ankertermin ist die **Grafikplanung**: Die Karte
-*Ankertermine* hat dafür neben *Versand Print* einen eigenen Reiter. Solange
-der Tag offen ist, zeigt der Plan die Spanne Dienstag bis Donnerstag; steht er
-fest (frühestens etwa vier Monate vorher), trägt man ihn dort ein, und
-Redaktionskonferenz und Kick-off ziehen wochenweise mit.
+Erscheinungstag. Zweiter Ankertermin ist die **Textabgabe**: Die Karte
+*Ankertermine* hat dafür neben *Versand Print* einen eigenen Reiter. Für 2027
+sind die Termine aus der Planung vorbelegt (Samstage auf den Freitag davor
+gelegt). Ohne Eintrag gilt die Regel: freitags acht Wochen vor dem Versand.
+Platzieren und Bearbeitung rechnen ab der Textabgabe, Grafikplanung,
+Redaktionskonferenz und Kick-off liegen je zwei Wochen davor, als Spanne
+Dienstag bis Donnerstag, solange der genaue Tag offen ist.
 
 | Regel | gelernt aus |
 |---|---|
 | Versand: letzter Freitag im Monat vor der Ausgabe; ist er frei (Karfreitag), der Werktag davor – die Kette rückt dann einen Arbeitstag vor, Wochentermine bleiben in ihrer Woche. Für die Januar-Ausgabe gilt der Freitag vor Weihnachten, an Heiligabend eine Woche früher. | alle 13 Versandtermine 2026 und 01/2027 |
 | Grafikplanung zwei Wochen vor der Textabgabe, Redaktionskonferenz zwei Wochen davor, Kick-off wieder zwei Wochen davor, jeweils als Spanne Dienstag bis Donnerstag. Sie wandern mit der Textabgabe, in der Betriebsruhe eine Woche früher. | Vorgabe Dezember 2026 |
-| Textabgabe: freitags 9 Wochen vor dem Versand. Bleiben wegen Weihnachten weniger als 39 Arbeitstage bis zum Versand (sonst 45), rückt sie eine Woche vor. | Produktionsplan: Februar- und März-Ausgabe 2026 |
+| Textabgabe: Ankertermin je Ausgabe; ohne Eintrag freitags 8 Wochen vor dem Versand. Bleiben wegen Weihnachten weniger als 34 Arbeitstage bis zum Versand, rückt sie eine Woche vor. | Produktionsplan: Februar- und März-Ausgabe 2026 |
 | Platzieren: 3 Arbeitstage nach der Textabgabe. | Produktionsplan |
-| Freigabe/Startlektorat, Korrekturen VCS, Lektorat fertig und Proofausgabe: rückwärts von der Seitenfreigabe. Die redaktionelle Bearbeitung füllt die Zeit dazwischen (üblich 10 Arbeitstage). | Produktionsplan |
+| Freigabe/Startlektorat, Korrekturen VCS, Lektorat fertig und Proofausgabe: rückwärts von der Seitenfreigabe. Die redaktionelle Bearbeitung füllt die Zeit dazwischen (mit der Textabgabe acht Wochen vor dem Versand etwa 5 Arbeitstage). | Produktionsplan |
 | Wird diese Zeit knapp: Bei wenigen fehlenden Tagen gibt nur die Bearbeitung nach, bis auf 8 Tage. Sonst rücken alle Schritte von der Bearbeitung bis zur Proofausgabe anteilig zusammen. | Februar 2026 (Weihnachten), Juni/Juli 2026 (Ostern, Pfingsten) |
 | Druckfreigabe (Beginn der finalen Seitenfreigabe): freitags drei Wochen vor dem Versand. Danach folgen in Arbeitstagen Proofbesprechung, Reinzeichnung, Daten an Druckerei, Freigabe-PDF, Druck (7 Tage), Puffer und Anlieferung (mittwochs vor dem Versand). | Produktionsplan, 12–14 von 14 Ausgaben |
 | Landingpage und Online-Beiträge: freitags eine Woche vor dem Versand. | tatsächliche Termine 2026 |
