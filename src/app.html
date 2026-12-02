@@ -1473,7 +1473,7 @@ function planArbeitstage(steps, etag, hol, fix, basis){
 /* =========================================================================
    Zustand
    ========================================================================= */
-var REGELSTAND = 3;                               /* 3 = Textabgabe als Anker, Regel 8 Wochen vor Versand */
+var REGELSTAND = 4;                               /* 4 = Versand an freiem Freitag: Werktag davor */
 var STORE_ALT = "datev-produktionsplan-v1";      /* Einzelplan (nicht mehr genutzt) */
 var STORE     = "datev-produktionsplan-v2";      /* lokale Ablage aller Pläne        */
 var LAST_KEY  = "datev-produktionsplan-zuletzt"; /* zuletzt geöffneter Plan          */
@@ -1561,6 +1561,20 @@ function normState(raw, year){
     d.zeilenFarben = umziehen(d.zeilenFarben, false);
     d.steps = DEFAULT_STEPS.map(function(x){ return JSON.parse(JSON.stringify(x)); });
   }
+  /* Stand 4: Versandtermine, die noch nach der alten Regel eine Woche früher
+     liegen (freier Freitag, z. B. Karfreitag), auf den Werktag davor setzen.
+     Von Hand geänderte Versandtermine bleiben. */
+  if (!(s.regelstand >= 4)) (function(){
+    var frei = freieTage(d.year - 1, d.year, d.regions || STANDARD_LAENDER);
+    d.issues.forEach(function(is){
+      var m = /^i(\d+)$/.exec(is.id || "");
+      if (!m || +m[1] < 2 || +m[1] > 12) return;
+      var alt = nthWeekday(d.year, +m[1] - 1, 5, "last");
+      while (frei.has(iso(alt))) alt = addDays(alt, -7);
+      var neu = iso(versandVorschlag(d.year, +m[1], frei));
+      if (is.raw === iso(alt) && is.raw !== neu) is.raw = neu;
+    });
+  })();
   /* Stand 3: Textabgabe freitags acht statt neun Wochen vor dem Versand */
   if (!(s.regelstand >= 3)) d.steps.forEach(function(st){
     if (st.nr === 4 && st.offset === -63) st.offset = -56;
