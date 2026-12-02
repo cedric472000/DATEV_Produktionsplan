@@ -733,6 +733,13 @@ tr.milestone th.rowhead.farbe .stepnr,tr.milestone th.rowhead.farbe .wdbadge.fix
 .btn.rueck:disabled{opacity:.45;cursor:default}
 .btn.rueck:disabled:hover{background:var(--surface);border-color:var(--line-2);color:var(--ink-2)}
 tr.milestone th.rowhead.farbe{background:var(--fb) !important}
+
+/* ---------- Ankertermine: Grafikplanung ---------- */
+.issue.gra{grid-template-columns:18px minmax(0,1fr) 122px 20px}
+.issue.gra .gname{font-size:12.5px;min-width:0;line-height:1.25}
+.issue.gra .gspan{display:block;font-family:var(--mono);font-size:10.5px;color:var(--ink-3)}
+.issue.gra.fest .gspan{color:var(--ph-1);font-weight:600}
+#paneGrafik .ferienhint{margin:0 0 10px}
 </style>
 
 <header class="topbar">
@@ -804,16 +811,26 @@ tr.milestone th.rowhead.farbe{background:var(--fb) !important}
 
     <section class="card">
       <header>
-        <h2>Versand Print</h2>
+        <h2>Ankertermine</h2>
         <span class="hint" id="issueCount">12 Ausgaben</span>
       </header>
+      <div class="kartentabs" role="tablist" aria-label="Ankertermine">
+        <button type="button" role="tab" id="tabVersand" data-ankertab="versand" aria-selected="true" aria-controls="paneVersand">Versand Print</button>
+        <button type="button" role="tab" id="tabGrafik" data-ankertab="grafik" aria-selected="false" aria-controls="paneGrafik">Grafikplanung<span class="ferstat" id="grafStat">0 fest</span></button>
+      </div>
       <div class="body">
-        <div class="issues" id="issueList"></div>
-        <div class="rowbtns">
-          <button type="button" class="btn sm" id="addIssue">+ Ausgabe</button>
-          <button type="button" class="btn sm" id="suggestDates">Termine vorschlagen</button>
+        <div id="paneVersand" role="tabpanel" aria-labelledby="tabVersand">
+          <div class="issues" id="issueList"></div>
+          <div class="rowbtns">
+            <button type="button" class="btn sm" id="addIssue">+ Ausgabe</button>
+            <button type="button" class="btn sm" id="suggestDates">Termine vorschlagen</button>
+          </div>
+          <div id="issueNote"></div>
         </div>
-        <div id="issueNote"></div>
+        <div id="paneGrafik" role="tabpanel" aria-labelledby="tabGrafik" hidden>
+          <p class="ferienhint">Solange der Tag offen ist, gilt die Spanne Di–Do zwei Wochen vor der Textabgabe. Steht er fest, hier eintragen – Redaktionskonferenz und Kick-off ziehen wochenweise mit.</p>
+          <div class="issues" id="grafikList"></div>
+        </div>
       </div>
     </section>
 
@@ -1055,6 +1072,10 @@ function statesTitle(h){
    vorziehen: mindestens so viele Arbeitstage vor dem Normalraster
    mindestens: {bis, at} – bis Schritt „bis“ bleiben mindestens „at“ Arbeitstage,
             sonst eine Woche früher
+   spanne : Termin ist eine Spanne von Wochentag … bis … seiner Woche (z. B. [2,4] =
+            Di–Do), solange der genaue Tag noch nicht feststeht
+   folgt  : Wochentermin wandert mit jeder Wochenverschiebung seines Ankers mit
+            (auch der automatischen, etwa der Textabgabe über Weihnachten)
    ------------------------------------------------------------------------- */
 var PHASES = [
   {key:"a", label:"Planung",                     css:"var(--ph-1)"},
@@ -1063,40 +1084,35 @@ var PHASES = [
   {key:"d", label:"Druck, Versand & Online",     css:"var(--ph-4)"}
 ];
 var DEFAULT_STEPS = [
-  {nr:1,  label:"Kick-off in Nürnberg",                                   wd:1, anchor:2,  offset:-7,  dir:-1, phase:"a", bindung:"woche"},
-  {nr:2,  label:"Interne Printplanung",                                   wd:1, anchor:3,  offset:-7,  dir:-1, phase:"a", bindung:"woche"},
-  {nr:3,  label:"Redaktionskonferenz DATEV und VCS",                      wd:1, anchor:4,  offset:-14, dir:-1, phase:"a", bindung:"woche"},
-  {nr:4,  label:"Konsolidierung",                                         wd:1, anchor:5,  offset:-7,  dir:-1, phase:"a", bindung:"woche"},
-  {nr:5,  label:"Grafikplanung",                                          wd:1, anchor:6,  offset:-11, dir:-1, phase:"a", bindung:"woche"},
-  {nr:6,  label:"Abgabe der Inhalte (Textabgabe)",                        wd:5, anchor:27, offset:-63, dir:-1, phase:"b", bindung:"fest", mindestens:{bis:27, at:39}},
-  {nr:7,  label:"Platzieren der Texte und Bilder",                        wd:0, anchor:6,  offset:5,   dir:1,  phase:"b", dauer:3},
-  {nr:8,  label:"Redaktionelle Bearbeitung, Hochstellen der Artikel an DATEV", wd:0, anchor:9, offset:-5, dir:-1, phase:"b", dauer:10, ab:7, teilt:17},
-  {nr:9,  label:"Freigabe der Artikel im System durch DATEV",             wd:0, anchor:10, offset:-2,  dir:-1, phase:"b", dauer:3},
-  {nr:10, label:"Lektorat der Artikel durch VCS",                         wd:0, anchor:11, offset:-1,  dir:-1, phase:"b", dauer:2},
-  {nr:11, label:"Schulterblick Texte und Layout",                         wd:0, anchor:12, offset:-4,  dir:-1, phase:"b"},
-  {nr:12, label:"Finale DATEV- und Autorenkorrekturen an VCS",            wd:0, anchor:13, offset:-2,  dir:-1, phase:"b", dauer:2},
-  {nr:13, label:"Korrekturen VCS, Bildbearbeitung",                       wd:0, anchor:14, offset:-5,  dir:-1, phase:"b", dauer:2},
-  {nr:14, label:"Korrekturen DATEV an VCS",                               wd:0, anchor:15, offset:-2,  dir:-1, phase:"b", dauer:3},
-  {nr:15, label:"Finales Lektorat VCS",                                   wd:0, anchor:16, offset:-1,  dir:-1, phase:"b", dauer:2},
-  {nr:16, label:"Proofausgabe (intern)",                                  wd:0, anchor:17, offset:-4,  dir:-1, phase:"b"},
-  {nr:17, label:"Druckfreigabe: finale Seitenfreigabe mit DATEV (Vier-Augen-Prinzip)", wd:0, anchor:18, offset:-1, dir:-1, phase:"c", dauer:2},
-  {nr:18, label:"Proofbesprechung (intern, ggf. Litho-Korrekturen)",      wd:0, anchor:19, offset:-1,  dir:-1, phase:"c"},
-  {nr:19, label:"Reinzeichnung, Druckdaten, Bunddopplung",                wd:0, anchor:20, offset:-1,  dir:-1, phase:"c"},
-  {nr:20, label:"Daten an Druckerei (SFTP)",                              wd:0, anchor:21, offset:-1,  dir:-1, phase:"c"},
-  {nr:21, label:"Freigabe-PDF der Druckerei, Druckfreigabe durch DATEV",  wd:0, anchor:22, offset:-10, dir:-1, phase:"c"},
-  {nr:22, label:"Druck und Verarbeitung",                                 wd:0, anchor:26, offset:-2,  dir:-1, phase:"d", dauer:7},
-  {nr:23, label:"Archivieren, Rückbau Bunddopplung, Online-PDF",          wd:0, anchor:27, offset:-9,  dir:-1, phase:"d"},
-  {nr:24, label:"Landingpage und Online-Beiträge",                        wd:5, anchor:27, offset:-7,  dir:-1, phase:"d", bindung:"fest"},
-  {nr:25, label:"Puffer",                                                 wd:0, anchor:26, offset:0,   dir:-1, phase:"d", dauer:3},
-  {nr:26, label:"Anlieferung",                                            wd:0, anchor:27, offset:-2,  dir:-1, phase:"d"},
-  {nr:27, label:"Versand Print",                                          wd:5, anchor:0,  offset:0,   dir:-1, phase:"d"},
-  {nr:28, label:"Retro",                                                  wd:5, anchor:27, offset:7,   dir:1,  phase:"d", bindung:"woche"}
+  {nr:1,  label:"Kick-off in Nürnberg",                                   wd:4, anchor:2,  offset:-14, dir:-1, phase:"a", bindung:"woche", spanne:[2,4], folgt:true},
+  {nr:2,  label:"Redaktionskonferenz DATEV und VCS",                      wd:4, anchor:3,  offset:-14, dir:-1, phase:"a", bindung:"woche", spanne:[2,4], folgt:true},
+  {nr:3,  label:"Grafikplanung",                                          wd:4, anchor:4,  offset:-15, dir:-1, phase:"a", bindung:"woche", spanne:[2,4], folgt:true},
+  {nr:4,  label:"Abgabe der Inhalte (Textabgabe)",                        wd:5, anchor:21, offset:-63, dir:-1, phase:"b", bindung:"fest", mindestens:{bis:21, at:39}},
+  {nr:5,  label:"Platzieren der Texte und Bilder",                        wd:0, anchor:4,  offset:5,   dir:1,  phase:"b", dauer:3},
+  {nr:6,  label:"Redaktionelle Bearbeitung, Hochstellen der Artikel an DATEV", wd:0, anchor:7, offset:-5, dir:-1, phase:"b", dauer:10, ab:5, teilt:11},
+  {nr:7,  label:"Freigabe der Artikel/Startlektorat",                     wd:0, anchor:8,  offset:-9,  dir:-1, phase:"b", dauer:3},
+  {nr:8,  label:"Korrekturen VCS, Bildbearbeitung",                       wd:0, anchor:9,  offset:-7,  dir:-1, phase:"b", dauer:2},
+  {nr:9,  label:"Lektorat fertig",                                        wd:0, anchor:10, offset:-1,  dir:-1, phase:"b"},
+  {nr:10, label:"Proofausgabe (intern)",                                  wd:0, anchor:11, offset:-4,  dir:-1, phase:"b"},
+  {nr:11, label:"Druckfreigabe: finale Seitenfreigabe mit DATEV (Vier-Augen-Prinzip)", wd:0, anchor:12, offset:-1, dir:-1, phase:"c", dauer:2},
+  {nr:12, label:"Proofbesprechung (intern, ggf. Litho-Korrekturen)",      wd:0, anchor:13, offset:-1,  dir:-1, phase:"c"},
+  {nr:13, label:"Reinzeichnung, Druckdaten, Bunddopplung",                wd:0, anchor:14, offset:-1,  dir:-1, phase:"c"},
+  {nr:14, label:"Daten an Druckerei (SFTP)",                              wd:0, anchor:15, offset:-1,  dir:-1, phase:"c"},
+  {nr:15, label:"Freigabe-PDF der Druckerei, Druckfreigabe durch DATEV",  wd:0, anchor:16, offset:-10, dir:-1, phase:"c"},
+  {nr:16, label:"Druck und Verarbeitung",                                 wd:0, anchor:20, offset:-2,  dir:-1, phase:"d", dauer:7},
+  {nr:17, label:"Archivieren, Rückbau Bunddopplung, Online-PDF",          wd:0, anchor:21, offset:-9,  dir:-1, phase:"d"},
+  {nr:18, label:"Landingpage und Online-Beiträge",                        wd:5, anchor:21, offset:-7,  dir:-1, phase:"d", bindung:"fest"},
+  {nr:19, label:"Puffer",                                                 wd:0, anchor:20, offset:0,   dir:-1, phase:"d", dauer:3},
+  {nr:20, label:"Anlieferung",                                            wd:0, anchor:21, offset:-2,  dir:-1, phase:"d"},
+  {nr:21, label:"Versand Print",                                          wd:5, anchor:0,  offset:0,   dir:-1, phase:"d"}
 ];
 
 /* ---------- Standard-Ausgaben -------------------------------------------- */
 /* Zwölf Ausgaben im Jahr. Versand Print ist der letzte Freitag im Monat vor
-   der Ausgabe, für die Januar-Ausgabe der Freitag vor Weihnachten. Ist der
-   Freitag frei (Karfreitag, Heiligabend), eine Woche früher.                */
+   der Ausgabe; ist der Freitag frei (Karfreitag), der Werktag davor. Für die
+   Januar-Ausgabe der Freitag vor Weihnachten, an Heiligabend eine Woche früher. */
+/* Grafikplanung: zweiter Ankertermin je Ausgabe (Reiter neben Versand Print) */
+var ANKER_GRAFIK = 3;
 var STANDARD_LAENDER = ["BY","BE","SH"];
 function nthWeekday(year, month, target, mode){
   if (mode === "first"){
@@ -1113,8 +1129,11 @@ function versandVorschlag(year, month, frei){
   if (month === 1){
     d = D(year - 1, 12, 24);
     do { d = addDays(d, -1); } while (dow(d) !== 5);
-  } else d = nthWeekday(year, month - 1, 5, "last");
-  while (frei.has(iso(d))) d = addDays(d, -7);
+    while (frei.has(iso(d))) d = addDays(d, -7);
+    return d;
+  }
+  d = nthWeekday(year, month - 1, 5, "last");
+  while (frei.has(iso(d)) || dow(d) >= 6) d = addDays(d, -1);   /* Feiertag: Werktag davor */
   return d;
 }
 function suggestIssues(year, regions){
@@ -1178,32 +1197,34 @@ function computePlan(steps, etag, hol, fix, weise){
    Block reicht vom Arbeitstag nach Schritt „ab“ bis vor dessen Beginn.
    Von Hand gesetzte oder mitgewanderte Termine im Block bleiben, wie sie sind. */
 function phasenVerteilen(rows, hol){
-  var by = new Map(rows.map(function(r){ return [r.step.nr, r]; }));
+  var by = new Map(rows.map(function(r){ return [r.step.nr, r]; })), leer = new Set();
   rows.forEach(function(e){
     var s = e.step;
     if (!s.ab || !s.teilt) return;
     var vor = by.get(s.ab), nach = by.get(s.teilt);
-    if (!vor || !nach) return;
+    if (!vor || !nach || !vor.basis || !nach.basis) return;
     var block = rows.filter(function(r){ return r.step.nr >= s.nr && r.step.nr < s.teilt; })
                     .sort(function(a, b){ return a.step.nr - b.step.nr; });
     if (block.some(function(r){ return r.manual || (r.mit && r.mit.tage); })) return;
     var W = [];
     for (var d = addDays(vor.date, 1); +d < +nach.start; d = addDays(d, 1)) if (!isFreeDay(d, hol)) W.push(d);
-    var n = block.map(function(r){ return r.step.dauer || 1; });
-    var N = n.reduce(function(a, b){ return a + b; }, 0);
-    if (!W.length || W.length >= N) return;
-    /* Fehlen nur wenige Tage, gibt allein die lange Phase nach (bis auf 80 %),
-       sonst alle Schritte anteilig */
-    if (N - W.length <= n[0] - Math.ceil(n[0] * 0.8)){ n[0] -= N - W.length; N = W.length; }
-    /* Grenzen anteilig runden; jeder Schritt bekommt mindestens einen Tag */
-    var cum = 0, grenze = 0;
+    /* Lage im Normalraster: Arbeitstage nach Schritt „ab“ bis zum Ende jedes Schritts */
+    var nachR = (nach.step.dauer || 1) > 1 ? workday(nach.basis, -((nach.step.dauer || 1) - 1), leer) : nach.basis;
+    var N = arbeitstage(vor.basis, nachR, leer) - 1;
+    var pos = block.map(function(r){ return arbeitstage(vor.basis, r.basis, leer); });
+    if (!W.length || N < 1 || W.length >= N) return;
+    /* Fehlen nur wenige Tage, gibt allein die lange Phase nach (bis auf 80 %) –
+       das leistet schon die Kette; sonst rücken alle Schritte anteilig zusammen */
+    var lang = s.dauer || 1;
+    if (N - W.length <= lang - Math.ceil(lang * 0.8)) return;
+    var f = W.length / N, vorher = -1;
     block.forEach(function(r, i){
-      cum += n[i];
-      var a = Math.min(grenze, W.length - 1);
-      var b = Math.max(a, Math.min(Math.round(cum * W.length / N) - 1, W.length - 1));
-      grenze = b + 1;
+      var b = Math.min(W.length - 1, Math.max(vorher + 1, Math.round(pos[i] * f) - 1));
+      var lg = i === 0 ? b - vorher : Math.max(1, Math.round((r.step.dauer || 1) * f));
+      var a = Math.min(b, Math.max(vorher + 1, b - lg + 1));
       r.start = W[a]; r.date = W[b]; r.shift = diffDays(r.basis, r.date); r.verteilt = true;
       r.tage = b - a + 1;
+      vorher = b;
     });
   });
   return rows;
@@ -1216,6 +1237,11 @@ function phasenBeginn(rows, hol){
     var s = r.step, vor = s.ab ? by.get(s.ab) : null, start = r.date;
     if (vor) start = workday(vor.date, 1, hol);
     else if ((s.dauer || 1) > 1) start = workday(r.date, -((s.dauer || 1) - 1), hol);
+    if (s.spanne && !r.manual){
+      var mo = addDays(r.date, 1 - dow(r.date)), tage = [];
+      for (var k = s.spanne[0]; k <= s.spanne[1]; k++){ var x = addDays(mo, k - 1); if (!isFreeDay(x, hol)) tage.push(x); }
+      if (tage.length){ start = tage[0]; r.date = tage[tage.length - 1]; }
+    }
     if (+start > +r.date) start = r.date;
     r.start = start;
     r.tage = arbeitstage(start, r.date, hol) + (isFreeDay(start, hol) ? 0 : 1);
@@ -1301,9 +1327,8 @@ function inDerWoche(d0, dir, hol, bis, pause){
    [früher, später, am selben Tag erlaubt]. Bricht der Plan eine davon, rückt
    der frühere Schritt vor – so weit wie nötig, nie über einen von Hand
    gesetzten Termin hinweg (den meldet die Prüfung). */
-var REIHENFOLGE = [[1,2,1], [2,3,1], [3,4,1], [4,5,1], [5,6,0], [6,7,0], [7,8,0], [8,9,0], [9,10,0], [10,11,0],
-  [11,12,0], [12,13,0], [13,14,0], [14,15,0], [15,16,0], [16,17,0], [17,18,0], [18,19,0], [19,20,0], [20,21,0],
-  [21,22,0], [21,23,0], [23,24,0], [22,25,1], [24,26,0], [25,26,1], [26,27,0]];
+var REIHENFOLGE = [[1,2,0], [2,3,0], [3,4,0], [4,5,0], [5,6,0], [6,7,0], [7,8,0], [8,9,0], [9,10,0], [10,11,0],
+  [11,12,0], [12,13,0], [13,14,0], [14,15,0], [15,16,0], [15,17,0], [17,18,0], [16,19,1], [18,20,0], [19,20,1], [20,21,0]];
 function reihenfolgeHalten(rows, hol){
   var by = new Map(rows.map(function(r){ return [r.step.nr, r]; }));
   for (var runde = 0; runde < 40; runde++){
@@ -1329,6 +1354,10 @@ function planArbeitstage(steps, etag, hol, fix){
   /* Ein von Hand gesetzter Versandtag ist die Grundlage des Normalrasters */
   var wurzel = steps.filter(function(s){ return s.anchor === 0; })[0], etagR = etag;
   if (wurzel && fix && fix[wurzel.nr]) etagR = parseISO(fix[wurzel.nr]);
+  /* Liegt der Versand vor seinem Ziel-Wochentag (Donnerstag statt Karfreitag),
+     rechnet das Raster vom Ziel-Wochentag derselben Woche: Wochentermine
+     bleiben in ihrer Woche, die Kette rückt einen Arbeitstag vor. */
+  if (wurzel && wurzel.wd && dow(etagR) < wurzel.wd) etagR = addDays(etagR, wurzel.wd - dow(etagR));
   /* Regeln, die je nach Monat des Versands anders laufen */
   var monat = String(etagR.getUTCMonth() + 1);
   steps = steps.map(function(s){ return s.je && s.je[monat] ? Object.assign({}, s, s.je[monat]) : s; });
@@ -1351,20 +1380,20 @@ function planArbeitstage(steps, etag, hol, fix){
     var anker = bez === 0 ? null : resolve(bez);
     var normal = raster.get(nr).date, bind = s.bindung || "kette", date;
     if (manual) date = manual;
-    else if (!anker) date = planTermin(etag, s.wd, hol, s.dir);
+    else if (!anker) date = isFreeDay(etag, hol) ? planTermin(etag, 0, hol, -1) : etag;
     else if (bind === "woche" || bind === "fest"){
       /* bleibt im Raster. */
       var ab = anker.step.bindung;
       /* Wochenweise mit verlegt wird er vom Versand und von einem Wochen- oder
          festen Termin, den jemand von Hand verschoben hat (oder der mit einem
          solchen gewandert ist) – nicht von der Betriebsruhe eines Nachbarn. */
-      var verlegt = anker.step.anchor === 0 || ((ab === "woche" || ab === "fest") && (anker.manual || anker.mit));
+      var verlegt = anker.step.anchor === 0 || !!s.folgt || ((ab === "woche" || ab === "fest") && (anker.manual || anker.mit));
       var wochen = verlegt ? wochenAbstand(raster.get(bez).date, anker.date) : 0;
       /* Hat jemand einen Vorgänger von Hand verschoben, zählt die Verschiebung
          gegenüber dem automatischen Plan – dort bereits eingerechnete Wochen
          (Betriebsruhe, Mindestabstand) bleiben, wie sie sind. */
       var au = autoBy && anker.step.anchor !== 0 ? autoBy.get(nr) : null, aa = au ? autoBy.get(bez) : null;
-      if (verlegt && au && aa) wochen = wochenAbstand(normal, au.date) + wochenAbstand(aa.date, anker.date);
+      if (verlegt && au && aa && !s.folgt) wochen = wochenAbstand(normal, au.date) + wochenAbstand(aa.date, anker.date);
       var ziel = addDays(normal, 7 * wochen);
       var vorAnker = +normal <= +raster.get(bez).date;
       date = bind === "woche" ? inDerWoche(ziel, s.dir, hol, vorAnker ? anker.date : null, !!s.pause)
@@ -1408,7 +1437,7 @@ function planArbeitstage(steps, etag, hol, fix){
 /* =========================================================================
    Zustand
    ========================================================================= */
-var REGELSTAND = 1;                               /* gelernte Regeln: 1 = Termine 2026 */
+var REGELSTAND = 2;                               /* 2 = 21 Schritte, Planungstermine als Spanne Di–Do */
 var STORE_ALT = "datev-produktionsplan-v1";      /* Einzelplan (nicht mehr genutzt) */
 var STORE     = "datev-produktionsplan-v2";      /* lokale Ablage aller Pläne        */
 var LAST_KEY  = "datev-produktionsplan-zuletzt"; /* zuletzt geöffneter Plan          */
@@ -1473,10 +1502,28 @@ function normState(raw, year){
   if (!Array.isArray(d.steps) || !d.steps.length) d.steps = DEFAULT_STEPS.map(function(x){ return Object.assign({}, x); });
   /* Pläne von vor den gelernten Regeln: Bindung, Bezug, Meiden, Pause und
      Monatsregeln aus den Stammdaten übernehmen (einmal je Regelstand) */
+  /* Stand 1 → 2: Schritte 2, 4, 10–12, 14 und 28 entfallen, die übrigen sind
+     neu nummeriert; manuelle Termine und Farben ziehen mit um */
+  if (s.regelstand === 1 && Array.isArray(s.steps) && s.steps.length === 28){
+    var ALT_NEU = {1:1, 3:2, 5:3, 6:4, 7:5, 8:6, 9:7, 13:8, 15:9, 16:10, 17:11, 18:12, 19:13, 20:14, 21:15,
+                   22:16, 23:17, 24:18, 25:19, 26:20, 27:21};
+    var umziehen = function(o, mitAusgabe){
+      var n = {};
+      Object.keys(o || {}).forEach(function(k){
+        var t = mitAusgabe ? k.split(":") : [null, k], neu = ALT_NEU[+t[1]];
+        if (neu) n[mitAusgabe ? t[0] + ":" + neu : neu] = o[k];
+      });
+      return n;
+    };
+    d.overrides = umziehen(d.overrides, true);
+    d.farben = umziehen(d.farben, true);
+    d.zeilenFarben = umziehen(d.zeilenFarben, false);
+    d.steps = DEFAULT_STEPS.map(function(x){ return JSON.parse(JSON.stringify(x)); });
+  }
   if (!(s.regelstand >= REGELSTAND)) d.steps.forEach(function(st){
     var v = DEFAULT_STEPS.filter(function(x){ return x.nr === st.nr; })[0] || {};
     st.bindung = v.bindung || "kette";
-    ["bezug", "meiden", "pause", "je", "dauer", "ab", "teilt", "mindestens"].forEach(function(k){ if (v[k] !== undefined) st[k] = JSON.parse(JSON.stringify(v[k])); else delete st[k]; });
+    ["bezug", "meiden", "pause", "je", "dauer", "ab", "teilt", "mindestens", "spanne", "folgt"].forEach(function(k){ if (v[k] !== undefined) st[k] = JSON.parse(JSON.stringify(v[k])); else delete st[k]; });
     delete st.woche;
   });
   d.regelstand = REGELSTAND;
@@ -2332,6 +2379,7 @@ function rendernJetzt(withRail){
   el("issueCount").textContent = state.issues.length + (state.issues.length === 1 ? " Ausgabe" : " Ausgaben");
   el("holCount").textContent = model.hol.set.size + " Tage";
   renderFerien();
+  renderAnker();
   sperreAnwenden();
   save();
 }
@@ -2451,6 +2499,32 @@ function renderHolidays(){
         '</label>';
       }).join("");
   }).join("");
+}
+
+/* ---------- Rail: Reiter Ankertermine (Versand Print / Grafikplanung) ----- */
+function renderAnker(){
+  var reiter = state.ankerTab === "grafik" ? "grafik" : "versand";
+  el("tabVersand").setAttribute("aria-selected", reiter === "versand");
+  el("tabGrafik").setAttribute("aria-selected", reiter === "grafik");
+  el("paneVersand").hidden = reiter !== "versand";
+  el("paneGrafik").hidden = reiter !== "grafik";
+  var fest = 0, darf = darfPlanAendern();
+  el("grafikList").innerHTML = model.issues.map(function(x, i){
+    var r = x.byNr.get(ANKER_GRAFIK);
+    if (!r) return "";
+    var man = r.manual;
+    if (man) fest++;
+    var geplant = istPhase(r) ? wd(r.start) + " " + fmtShort(r.start).slice(0, 6) + "–" + wd(r.date) + " " + fmtShort(r.date).slice(0, 6)
+                              : wd(r.date) + " " + fmtShort(r.date);
+    return '<div class="issue gra'+(man ? " fest" : "")+'" data-g="'+esc(x.id)+'">'+
+      '<span class="n">'+(i+1)+'</span>'+
+      '<span class="gname">'+esc(x.name)+'<span class="gspan">'+(man ? "fest" : "geplant " + geplant)+'</span></span>'+
+      '<input type="date" value="'+(man ? iso(r.date) : "")+'" data-gf="1" aria-label="Grafikplanung '+esc(x.name)+'"'+(darf ? "" : " disabled")+'>'+
+      (man && darf ? '<button type="button" class="x" data-gx="1" title="Tag wieder offen (Spanne Di–Do)" aria-label="Tag wieder offen">&times;</button>' : '<span></span>')+
+    '</div>';
+  }).join("");
+  el("grafStat").textContent = fest + " fest";
+  el("grafStat").className = "ferstat" + (fest ? " an" : "");
 }
 
 /* ---------- Rail: Schulferien --------------------------------------------- */
@@ -2807,7 +2881,7 @@ function viewPlan(){
     }
     var titel = alsZeilen
       ? '<span class="stepnr">'+z.nr+'</span><span class="stepname">'+esc(z.label)+'</span>'+
-        '<span class="wdbadge'+(z.wd ? " fix" : "")+'">'+(z.wd ? WD_SHORT[z.wd-1] : z.ab ? "Phase" : z.dauer > 1 ? z.dauer+" AT" : "flex")+'</span>'
+        '<span class="wdbadge'+(z.wd ? " fix" : "")+'">'+(z.spanne ? WD_SHORT[z.spanne[0]-1]+"–"+WD_SHORT[z.spanne[1]-1] : z.wd ? WD_SHORT[z.wd-1] : z.ab ? "Phase" : z.dauer > 1 ? z.dauer+" AT" : "flex")+'</span>'
       : '<span class="stepname">'+esc(z.name)+'</span>';
     koerper += '<tr'+(alsZeilen && z.anchor === 0 ? ' class="milestone"' : "")+' style="--ph:'+ph.css+'">'+
       (alsZeilen
@@ -3004,6 +3078,7 @@ function viewRules(){
           if (s.je) t.push(Object.keys(s.je).map(function(m){ return MONTHS[+m-1].slice(0,3); }).join("/") + " anders");
           if (s.ab) t.push("ab Schritt " + s.ab);
           if (s.mindestens) t.push("mind. " + s.mindestens.at + " AT bis " + s.mindestens.bis);
+          if (s.spanne) t.push("Spanne " + WD_SHORT[s.spanne[0]-1] + "–" + WD_SHORT[s.spanne[1]-1]);
           return t.length ? '<span class="bz">' + esc(t.join(" · ")) + '</span>' : "";
         })()+'</td>'+
       '<td class="res">'+(r ? (istPhase(r) ? wd(r.start)+" "+fmtShort(r.start).slice(0,6)+" – " : "")+wd(r.date)+" "+fmtShort(r.date) : "–")+'</td>'+
@@ -3013,13 +3088,13 @@ function viewRules(){
       'Die Regel legt das <b>Normalraster</b> fest: so liegen die Termine in einer Woche ohne Feiertag. Wie Feiertage wirken, '+
       'steht in der Spalte <b>Bindung</b>. Gelernt aus den tatsächlichen Terminen 2026 und dem Produktionsplan 12/2025 bis 01/2027:'+
       '<ul class="gelernt">'+
-        '<li>Versand Print ist der letzte Freitag im Monat vor der Ausgabe, für die Januar-Ausgabe der Freitag vor Weihnachten. Ist der Freitag frei (Karfreitag, Heiligabend), eine Woche früher.</li>'+
+        '<li>Versand Print ist der letzte Freitag im Monat vor der Ausgabe. Ist der Freitag frei (Karfreitag), der Werktag davor – die Kette rückt dann einen Arbeitstag vor, Wochentermine bleiben in ihrer Woche. Für die Januar-Ausgabe gilt der Freitag vor Weihnachten, an Heiligabend eine Woche früher.</li>'+
         '<li>Die Textabgabe liegt freitags neun Wochen vor dem Versand. Fällt Weihnachten in diese Zeit und bleiben weniger als 39 Arbeitstage (sonst 45), rückt sie eine Woche vor – so 2026 bei Februar und März.</li>'+
-        '<li>Von der Woche mit Heiligabend bis Silvester ist Betriebsruhe: In dieser Zeit liegt kein Termin, die Kette rechnet darum herum (Liste der freien Tage links).</li>'+
+        '<li>Grafikplanung zwei Wochen vor der Textabgabe, Redaktionskonferenz zwei Wochen davor, Kick-off wieder zwei Wochen davor. Der genaue Tag steht erst etwa vier Monate vorher fest, darum zeigt der Plan die Spanne Dienstag bis Donnerstag. Steht er fest, im Reiter <i>Grafikplanung</i> links eintragen (oder per Klick auf den Termin) – Konferenz und Kick-off ziehen wochenweise mit.</li>'+
+        '<li>Von der Woche mit Heiligabend bis Silvester ist Betriebsruhe: In dieser Zeit liegt kein Termin, die Kette rechnet darum herum.</li>'+
         '<li>Seitenfreigabe, Proof, Druckdaten, Druck, Puffer und Anlieferung hängen in Arbeitstagen am Versand: Druckfreigabe freitags drei Wochen vorher, Anlieferung mittwochs davor. Ein Feiertag dazwischen zieht die Kette einen Arbeitstag vor.</li>'+
-        '<li>Die Korrekturschleifen vor der Seitenfreigabe rechnen rückwärts; die redaktionelle Bearbeitung füllt die Zeit vom Platzieren bis zur Freigabe durch DATEV. Fehlen Tage (Ostern, Pfingsten), wird sie kürzer – die Prüfung meldet das.</li>'+
-        '<li>Kick-off, Printplanung, Redaktionskonferenz, Konsolidierung und Grafikplanung sind Wochentermine am Montag; bei einem Feiertag am Nachbartag, in der Betriebsruhe eine Woche früher.</li>'+
-        '<li>Landingpage und Online-Beiträge freitags eine Woche vor dem Versand, Retro eine Arbeitswoche danach.</li></ul>'+
+        '<li>Freigabe/Startlektorat, Korrekturen und „Lektorat fertig“ rechnen rückwärts von der Seitenfreigabe; die redaktionelle Bearbeitung füllt die Zeit vom Platzieren bis zur Freigabe. Wird die Zeit knapp (Weihnachten, Ostern), rücken alle Schritte anteilig zusammen – die Prüfung meldet das.</li>'+
+        '<li>Landingpage und Online-Beiträge freitags eine Woche vor dem Versand.</li></ul>'+
     ' Die Spalte rechts zeigt das Ergebnis für <b>'+(sample ? esc(sample.name) : "–")+'</b>.</div>';
   var table = '<div class="tablewrap"><table class="rules"><thead><tr>'+
     ["#","Produktionsschritt","Ziel-Wochentag","Anker","Versatz (Tage)","Richtung","Dauer (AT)","Phase","Bindung","Ergebnis"]
@@ -3449,16 +3524,13 @@ var Xlsx = (function(){
    start: bei einer Arbeitsphase zählt ihr erster Tag (Druckfreigabe). */
 var MEILENSTEINE = [
   {nr:1,  kopf:"KW Kick-off",                nurKW:true},
-  {nr:2,  kopf:"KW Printplanung",            nurKW:true},
-  {nr:3,  kopf:"KW Redaktionskonferenz",     nurKW:true},
-  {nr:4,  kopf:"KW Konsolidierung",          nurKW:true},
-  {nr:5,  kopf:"KW Grafikplanung",           nurKW:true},
-  {nr:6,  kopf:"Textabgabe",                 kw:true},
-  {nr:17, kopf:"Druckfreigabe",              kw:true, start:true},
-  {nr:20, kopf:"Daten an Druckerei"},
-  {nr:24, kopf:"LP und Online-Beiträge",     kw:true},
-  {nr:27, kopf:"Versand Print",              kw:true},
-  {nr:28, kopf:"Retro"}
+  {nr:2,  kopf:"KW Redaktionskonferenz",     nurKW:true},
+  {nr:3,  kopf:"KW Grafikplanung",           nurKW:true},
+  {nr:4,  kopf:"Textabgabe",                 kw:true},
+  {nr:11, kopf:"Druckfreigabe",              kw:true, start:true},
+  {nr:14, kopf:"Daten an Druckerei"},
+  {nr:18, kopf:"LP und Online-Beiträge",     kw:true},
+  {nr:21, kopf:"Versand Print",              kw:true}
 ];
 /* Spalten der Meilensteine: nur Schritte, die es im Regelwerk gibt. Wurde
    ein Schritt umbenannt, steht sein neuer Name im Kopf. */
@@ -3670,7 +3742,7 @@ function viewExport(){
   if (exportFormat === "xlsx"){
     var blaetter = [
       ["Produktionsplan", "die Matrix wie auf dem Bildschirm – " + model.steps.length + " Schritte × " + model.issues.length + " Ausgaben, nach Phasen gegliedert; Arbeitsphasen als „von – bis“"],
-      ["Meilensteine", "je Ausgabe die Kalenderwochen von Kick-off, Printplanung, Redaktionskonferenz, Konsolidierung und Grafikplanung, dazu Textabgabe, Druckfreigabe, Daten an Druckerei, LP und Online, Versand Print und Retro"]
+      ["Meilensteine", "je Ausgabe die Kalenderwochen von Kick-off, Redaktionskonferenz und Grafikplanung, dazu Textabgabe, Druckfreigabe, Daten an Druckerei, LP und Online und Versand Print"]
     ];
     return card("Export", bar + '<div class="xlsxinfo"><div class="xlsxkopf">'+esc(dateiName("xlsx"))+'</div>'+
       '<ol>'+blaetter.map(function(b){ return '<li><b>'+b[0]+'</b>'+esc(b[1])+'</li>'; }).join("")+'</ol></div>'+
@@ -3869,8 +3941,32 @@ el("holidayList").addEventListener("click", function(e){
   state.holExtra = state.holExtra.filter(function(x){ return x.id !== id; });
   render();
 });
+/* Rail: Reiter Versand Print / Grafikplanung */
+document.querySelector('.kartentabs[aria-label="Ankertermine"]').addEventListener("click", function(e){
+  var b = e.target.closest("[data-ankertab]");
+  if (!b) return;
+  state.ankerTab = b.dataset.ankertab;
+  renderAnker();
+});
+el("grafikList").addEventListener("change", function(e){
+  var row = e.target.closest("[data-g]");
+  if (!row || !e.target.dataset.gf || !darfPlanAendern()) return;
+  var key = row.dataset.g + ":" + ANKER_GRAFIK;
+  if (e.target.value) state.overrides[key] = e.target.value; else delete state.overrides[key];
+  render();
+  toast(e.target.value ? "Grafikplanung festgelegt – Konferenz und Kick-off ziehen mit" : "Grafikplanung wieder offen");
+});
+el("grafikList").addEventListener("click", function(e){
+  if (!e.target.dataset.gx) return;
+  var row = e.target.closest("[data-g]");
+  if (!row || !darfPlanAendern()) return;
+  delete state.overrides[row.dataset.g + ":" + ANKER_GRAFIK];
+  render();
+  toast("Grafikplanung wieder offen (Spanne Di–Do)");
+});
+
 /* Rail: Reiter Feiertage / Schulferien */
-document.querySelector(".kartentabs").addEventListener("click", function(e){
+document.querySelector('.kartentabs[aria-label="Freie Tage"]').addEventListener("click", function(e){
   var b = e.target.closest("[data-holtab]");
   if (!b) return;
   state.holTab = b.dataset.holtab;
