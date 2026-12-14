@@ -66,11 +66,20 @@ Ordner `/ (root)` → **Save**. Nach ein bis zwei Minuten läuft die Seite unter
 <https://cedric472000.github.io/DATEV_Produktionsplan/>.
 
 **3. Erster Login**
-Die erste Person, die sich mit bestätigter Mailadresse anmeldet, wird
-**Besitzer** und ist damit immer Admin. Den Schritt also sofort selbst
-erledigen: *Konto anlegen*, Mail bestätigen, *Als Besitzer übernehmen*.
-Danach trägt man im Reiter **Zugriff** die Kolleginnen und Kollegen mit Rolle
-ein.
+Die erste Person, die sich anmeldet, wird **Besitzer** und ist damit immer
+Admin. Den Schritt also sofort selbst erledigen: *Konto anlegen*, *Als
+Besitzer übernehmen*. Danach trägt man im Reiter **Zugriff** die Kolleginnen
+und Kollegen mit Rolle ein.
+
+**Ohne Mailbestätigung:** Die Firmen-Mailfilter lassen die Mails von Firebase
+nicht durch. Deshalb verlangt die Seite keine Bestätigung der Mailadresse
+(`MAIL_BESTAETIGUNG = false` in `src/app.html`, dazu passend `firestore.rules`).
+Folge: Wer ein Konto mit der Adresse einer freigeschalteten Person anlegt,
+bevor diese es selbst tut, bekommt deren Rolle. Eine Adresse kann nur ein
+Konto haben – freigeschaltete Personen sollten ihr Konto also bald anlegen.
+„Passwort vergessen“ schickt ebenfalls eine Mail. Kommt sie nicht an, setzt der
+Besitzer das Passwort in der Firebase-Konsole zurück (*Authentication →
+Nutzer*: Konto löschen, die Person legt es neu an).
 
 `.nojekyll` schaltet die Jekyll-Verarbeitung von GitHub Pages ab. Nach jeder
 Änderung an `src/app.html`: `python3 build.py` und `index.html` mit committen.

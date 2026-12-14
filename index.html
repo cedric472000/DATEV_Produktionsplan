@@ -1931,7 +1931,7 @@ var Konto = {
     var self = this, u = this.user;
     if (!u) return Promise.resolve();
     return this.F.reload(u).then(function(){
-      if (!u.emailVerified){ anmeldungZeigen("bestaetigen"); return; }
+      if (MAIL_BESTAETIGUNG && !u.emailVerified){ anmeldungZeigen("bestaetigen"); return; }
       return u.getIdToken(true).then(function(){ return self.eintreten(); });
     }, function(e){ anmeldungZeigen("fehler", e); });
   },
@@ -1990,11 +1990,16 @@ var Konto = {
     };
   }
 };
+/* Mailbestätigung: aus, weil Firmen-Mailfilter die Mails von Firebase nicht
+   durchlassen (Entscheidung Dezember 2026). Wer auf der Zugriffsliste steht,
+   kommt nach dem Anlegen seines Kontos direkt hinein. Mit true wieder an –
+   dann auch in firestore.rules „email_verified“ wieder verlangen. */
+var MAIL_BESTAETIGUNG = false;
 var ANM = {
   laden:       {t:"Einen Moment …", x:"Die Anmeldung wird geladen."},
   login:       {t:"Anmelden", x:"Nur für freigeschaltete Personen. Melde dich mit deiner Mailadresse und deinem Passwort an.",
                 mail:1, pw:1, ok:"Anmelden", links:[["neu", "Erstes Mal hier? Konto anlegen"], ["vergessen", "Passwort vergessen"]]},
-  neu:         {t:"Konto anlegen", x:"Nimm die Mailadresse, unter der du freigeschaltet wurdest, und wähl ein Passwort mit mindestens 8 Zeichen. Danach bekommst du eine Mail zum Bestätigen.",
+  neu:         {t:"Konto anlegen", x:"Nimm die Mailadresse, unter der du freigeschaltet wurdest, und wähl ein Passwort mit mindestens 8 Zeichen.",
                 mail:1, pw:1, pw2:1, ok:"Konto anlegen", links:[["login", "Ich habe schon ein Konto"]]},
   vergessen:   {t:"Passwort vergessen", x:"Wir schicken dir einen Link, mit dem du ein neues Passwort setzt.",
                 mail:1, ok:"Link senden", links:[["login", "Zurück zur Anmeldung"]]},
@@ -2059,7 +2064,7 @@ el("anmForm").addEventListener("submit", function(e){
     if (pw !== el("anmPw2").value){ anmMeldung("Die beiden Passwörter sind nicht gleich."); return; }
     lauf = F.createUserWithEmailAndPassword(Konto.auth, mail, pw).then(function(c){
       Konto.user = c.user;
-      return Konto.bestaetigungSenden();
+      return MAIL_BESTAETIGUNG ? Konto.bestaetigungSenden() : null;
     });
   } else if (m === "vergessen"){
     if (!mail){ anmMeldung("Bitte die Mailadresse eingeben."); return; }
@@ -3764,7 +3769,7 @@ function viewZugriff(){
       '<span class="zwer"><b>'+esc(personName(Rechte.id))+'</b><span>Besitzer der Seite – immer Admin</span></span></div>' : "";
   var schritte = web
     ? '<ol><li>Trag die Person hier mit Name und Mailadresse ein und wähl die Rolle.</li>'+
-      '<li>Schick ihr den Link zu dieser Seite. Beim ersten Mal klickt sie auf <b>„Konto anlegen“</b>, nimmt genau diese Mailadresse, wählt ein Passwort und bestätigt die Mail. Wer nicht auf der Liste steht, kommt nach der Anmeldung nicht weiter.</li></ol>'
+      '<li>Schick ihr den Link zu dieser Seite. Beim ersten Mal klickt sie auf <b>„Konto anlegen“</b>, nimmt genau diese Mailadresse und wählt ein Passwort. Wer nicht auf der Liste steht, kommt nach der Anmeldung nicht weiter.</li></ol>'
     : '<ol><li>Im <b>Teilen-Menü</b> der Seite gibst du die Personen frei – <b>Admins mit „Bearbeiten“</b>, alle anderen mit <b>„Ansehen“</b>. Wer nicht geteilt ist, kommt gar nicht erst hinein.</li>'+
       '<li>Hier trägst du dieselben Personen über ihre Mailadresse ein und vergibst die Rolle. Wer geteilt, aber hier nicht eingetragen ist, sieht nur einen Hinweis.</li></ol>';
   var neu = web
