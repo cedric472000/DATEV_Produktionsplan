@@ -65,21 +65,25 @@ Dann sind Zugriffsliste und Daten getrennt. Die Einrichtung erfolgt einmalig.
 Ordner `/ (root)` → **Save**. Nach ein bis zwei Minuten läuft die Seite unter
 <https://cedric472000.github.io/DATEV_Produktionsplan/>.
 
-**3. Erster Login**
-Die erste Person, die sich anmeldet, wird **Besitzer** und ist damit immer
-Admin. Den Schritt also sofort selbst erledigen: *Konto anlegen*, *Als
-Besitzer übernehmen*. Danach trägt man im Reiter **Zugriff** die Kolleginnen
-und Kollegen mit Rolle ein.
+**3. Konten und erster Login**
+Konten legt der Besitzer in der Firebase-Konsole an, selbst registrieren geht
+nicht (die Firmen-Mailfilter lassen die Mails von Firebase nicht durch):
+1. *Authentication → Einstellungen → Nutzeraktionen*: **„Erstellen
+   (Registrierung) aktivieren“** ausschalten.
+2. *Authentication → Nutzer → Nutzer hinzufügen*: zuerst das eigene Konto
+   (Mailadresse und Passwort) anlegen.
+3. Auf der Website anmelden und **„Als Besitzer übernehmen“** klicken – der
+   Besitzer ist immer Admin.
+4. Kolleginnen und Kollegen im Reiter **Zugriff** mit Rolle eintragen, ihnen in
+   der Konsole ein Konto mit genau dieser Mailadresse und einem Startpasswort
+   anlegen und Link und Passwort schicken. Unter **„Passwort ändern“** (Karte
+   *Plan*) setzt jede Person danach ihr eigenes Passwort.
+5. Passwort vergessen: in der Konsole das Konto löschen und neu anlegen – der
+   Eintrag in der Zugriffsliste bleibt.
 
-**Ohne Mailbestätigung:** Die Firmen-Mailfilter lassen die Mails von Firebase
-nicht durch. Deshalb verlangt die Seite keine Bestätigung der Mailadresse
-(`MAIL_BESTAETIGUNG = false` in `src/app.html`, dazu passend `firestore.rules`).
-Folge: Wer ein Konto mit der Adresse einer freigeschalteten Person anlegt,
-bevor diese es selbst tut, bekommt deren Rolle. Eine Adresse kann nur ein
-Konto haben – freigeschaltete Personen sollten ihr Konto also bald anlegen.
-„Passwort vergessen“ schickt ebenfalls eine Mail. Kommt sie nicht an, setzt der
-Besitzer das Passwort in der Firebase-Konsole zurück (*Authentication →
-Nutzer*: Konto löschen, die Person legt es neu an).
+Eine Mailbestätigung gibt es nicht (`MAIL_BESTAETIGUNG = false`,
+`SELBST_REGISTRIEREN = false` in `src/app.html`; `firestore.rules` verlangt
+keine bestätigte Adresse). Sicher ist das, weil nur der Besitzer Konten anlegt.
 
 `.nojekyll` schaltet die Jekyll-Verarbeitung von GitHub Pages ab. Nach jeder
 Änderung an `src/app.html`: `python3 build.py` und `index.html` mit committen.

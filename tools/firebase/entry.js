@@ -4,7 +4,8 @@ export { initializeApp } from "firebase/app";
 export {
   initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, connectAuthEmulator,
   onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
-  sendEmailVerification, sendPasswordResetEmail, signOut, reload
+  sendEmailVerification, sendPasswordResetEmail, signOut, reload,
+  updatePassword, reauthenticateWithCredential, EmailAuthProvider
 } from "firebase/auth";
 export {
   initializeFirestore, connectFirestoreEmulator, doc, collection,

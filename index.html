@@ -783,6 +783,10 @@ body.druck *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   body.druck .layout,body.druck .stage{display:block !important}
   body.druck tr{break-inside:avoid}
 }
+
+.konto .kontolinks{display:flex;gap:12px}
+.dlg .pwfeld{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;color:var(--ink-2)}
+.dlg .pwfeld input{background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r);padding:7px 9px;font-size:13.5px;font-weight:400;color:var(--ink)}
 </style>
 
 <header class="topbar">
@@ -1995,10 +1999,16 @@ var Konto = {
    kommt nach dem Anlegen seines Kontos direkt hinein. Mit true wieder an –
    dann auch in firestore.rules „email_verified“ wieder verlangen. */
 var MAIL_BESTAETIGUNG = false;
+/* Konten legt der Besitzer in der Firebase-Konsole an (Authentication →
+   Nutzer → Nutzer hinzufügen); selbst registrieren ist dort abgeschaltet.
+   Mit true zeigt die Anmeldung wieder „Konto anlegen“ und „Passwort vergessen“. */
+var SELBST_REGISTRIEREN = false;
 var ANM = {
   laden:       {t:"Einen Moment …", x:"Die Anmeldung wird geladen."},
-  login:       {t:"Anmelden", x:"Nur für freigeschaltete Personen. Melde dich mit deiner Mailadresse und deinem Passwort an.",
-                mail:1, pw:1, ok:"Anmelden", links:[["neu", "Erstes Mal hier? Konto anlegen"], ["vergessen", "Passwort vergessen"]]},
+  login:       {t:"Anmelden", x: SELBST_REGISTRIEREN
+                  ? "Nur für freigeschaltete Personen. Melde dich mit deiner Mailadresse und deinem Passwort an."
+                  : "Nur für freigeschaltete Personen. Melde dich mit deiner Mailadresse und dem Passwort an, das du vom Admin bekommen hast – ändern kannst du es danach selbst. Passwort vergessen? Bitte beim Admin melden.",
+                mail:1, pw:1, ok:"Anmelden", links: SELBST_REGISTRIEREN ? [["neu", "Erstes Mal hier? Konto anlegen"], ["vergessen", "Passwort vergessen"]] : []},
   neu:         {t:"Konto anlegen", x:"Nimm die Mailadresse, unter der du freigeschaltet wurdest, und wähl ein Passwort mit mindestens 8 Zeichen.",
                 mail:1, pw:1, pw2:1, ok:"Konto anlegen", links:[["login", "Ich habe schon ein Konto"]]},
   vergessen:   {t:"Passwort vergessen", x:"Wir schicken dir einen Link, mit dem du ein neues Passwort setzt.",
@@ -2046,6 +2056,8 @@ function anmFehlertext(e){
     "auth/network-request-failed":"Keine Verbindung. Bitte die Internetverbindung prüfen.",
     "auth/user-disabled":"Dieses Konto ist gesperrt.",
     "auth/operation-not-allowed":"Die Anmeldung mit Mail und Passwort ist in Firebase noch nicht eingeschaltet.",
+    "auth/admin-restricted-operation":"Konten legt der Admin an. Bitte beim Admin melden.",
+    "auth/requires-recent-login":"Bitte einmal ab- und wieder anmelden, dann noch einmal versuchen.",
     "permission-denied":"Das ist nicht erlaubt – vermutlich hat jemand die Seite gerade schon eingerichtet. Bitte neu laden."
   })[c] || "Das hat nicht geklappt (" + (c || "unbekannter Fehler") + ").";
 }
@@ -2100,8 +2112,38 @@ document.addEventListener("click", function(e){
   var k = e.target.closest && e.target.closest("[data-konto]");
   if (!k) return;
   if (k.dataset.konto === "ab") Konto.abmelden();
+  else if (k.dataset.konto === "pw") passwortAendern();
   else location.reload();
 });
+
+/* Eigenes Passwort ändern (das Startpasswort kommt vom Admin) */
+function passwortAendern(){
+  if (!Konto.drin || !Konto.user) return;
+  var felder = {};
+  Dialog._ok = function(k){
+    if (k !== "ok") return;
+    var F = Konto.F, alt = felder.alt || "", neu = felder.neu || "";
+    if (neu.length < 8){ toast("Das neue Passwort braucht mindestens 8 Zeichen"); return; }
+    if (neu !== felder.neu2){ toast("Die beiden neuen Passwörter sind nicht gleich"); return; }
+    F.reauthenticateWithCredential(Konto.user, F.EmailAuthProvider.credential(Konto.user.email, alt))
+      .then(function(){ return F.updatePassword(Konto.user, neu); })
+      .then(function(){ toast("Passwort geändert"); },
+            function(e){ toast(anmFehlertext(e)); });
+  };
+  Dialog.zeige(
+    '<span class="who">'+esc(Konto.mail)+'</span><h3 id="dlgTitel">Passwort ändern</h3>'+
+    '<label class="pwfeld">Bisheriges Passwort<input type="password" id="pwAlt" autocomplete="current-password"></label>'+
+    '<label class="pwfeld">Neues Passwort (mindestens 8 Zeichen)<input type="password" id="pwNeu" autocomplete="new-password"></label>'+
+    '<label class="pwfeld">Neues Passwort wiederholen<input type="password" id="pwNeu2" autocomplete="new-password"></label>',
+    [{k:"ok", label:"Ändern", art:"primary"}, {k:"ab", label:"Abbrechen", art:"ghost"}],
+    function(d){
+      [["pwAlt","alt"],["pwNeu","neu"],["pwNeu2","neu2"]].forEach(function(x){
+        var i = d.querySelector("#" + x[0]);
+        i.addEventListener("input", function(){ felder[x[1]] = i.value; });
+      });
+      d.querySelector("#pwAlt").focus();
+    });
+}
 
 /* Speichern mit kurzer Verzögerung, damit Tippen nicht jeden Tastendruck
    schreibt – und nur, wenn sich wirklich etwas geändert hat. Sonst schreibt
@@ -2541,7 +2583,8 @@ function renderPlanCard(){
       '<button type="button" class="btn sm ghost" data-act="planCopy" data-v="'+esc(planMeta.id)+'">Duplizieren</button>'+
     '</div>' : "")+
     (Konto.drin ? '<div class="konto"><span>Angemeldet als <b>'+esc(Konto.mail)+'</b></span>'+
-      '<button type="button" class="lnk" data-konto="ab">Abmelden</button></div>' : "")+'</div></section>';
+      '<span class="kontolinks"><button type="button" class="lnk" data-konto="pw">Passwort ändern</button>'+
+      '<button type="button" class="lnk" data-konto="ab">Abmelden</button></span></div>' : "")+'</div></section>';
 }
 
 /* ---------- Rail: Versandtermine ----------------------------------------- */
@@ -3769,7 +3812,10 @@ function viewZugriff(){
       '<span class="zwer"><b>'+esc(personName(Rechte.id))+'</b><span>Besitzer der Seite – immer Admin</span></span></div>' : "";
   var schritte = web
     ? '<ol><li>Trag die Person hier mit Name und Mailadresse ein und wähl die Rolle.</li>'+
-      '<li>Schick ihr den Link zu dieser Seite. Beim ersten Mal klickt sie auf <b>„Konto anlegen“</b>, nimmt genau diese Mailadresse und wählt ein Passwort. Wer nicht auf der Liste steht, kommt nach der Anmeldung nicht weiter.</li></ol>'
+      (SELBST_REGISTRIEREN
+        ? '<li>Schick ihr den Link zu dieser Seite. Beim ersten Mal klickt sie auf <b>„Konto anlegen“</b>, nimmt genau diese Mailadresse und wählt ein Passwort. Wer nicht auf der Liste steht, kommt nach der Anmeldung nicht weiter.</li></ol>'
+        : '<li>Leg ihr in der <b>Firebase-Konsole</b> unter <i>Authentication → Nutzer → Nutzer hinzufügen</i> ein Konto mit genau dieser Mailadresse und einem Startpasswort an.</li>'+
+          '<li>Schick ihr den Link zu dieser Seite und das Startpasswort. Nach der Anmeldung ändert sie es unter <b>„Passwort ändern“</b> in der Karte <i>Plan</i>. Vergessene Passwörter setzt du in der Konsole zurück: Konto löschen und neu anlegen – der Eintrag hier bleibt.</li></ol>')
     : '<ol><li>Im <b>Teilen-Menü</b> der Seite gibst du die Personen frei – <b>Admins mit „Bearbeiten“</b>, alle anderen mit <b>„Ansehen“</b>. Wer nicht geteilt ist, kommt gar nicht erst hinein.</li>'+
       '<li>Hier trägst du dieselben Personen über ihre Mailadresse ein und vergibst die Rolle. Wer geteilt, aber hier nicht eingetragen ist, sieht nur einen Hinweis.</li></ol>';
   var neu = web
